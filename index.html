@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Sigma FC</title>
+<style>
+:root{--bg:#0b1020;--card:#141b31;--line:#27314f;--tx:#eef1fa;--mut:#96a0bd;--ac:#c8f542;--acx:#10160a;--red:#ff6b6b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--ac);color:var(--acx);display:grid;place-items:center;font-weight:900;font-size:24px}
+header b{font-size:19px;letter-spacing:1px}header span.who{margin-left:auto;color:var(--mut);font-size:13px}
+main{max-width:680px;margin:auto;padding:16px 16px 110px}
+h2{font-size:21px;margin:6px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h3{font-size:17px;margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.mut{color:var(--mut);font-size:14px}.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{display:inline-block;background:var(--ac);color:var(--acx);font-size:12px;font-weight:700;border-radius:20px;padding:2px 10px;margin:0 6px 6px 0}
+button{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:10px 14px;font:700 14px system-ui;cursor:pointer}
+button.sec{background:transparent;color:var(--tx);border:1px solid var(--line)}
+button.del{background:transparent;color:var(--red);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:11px;font:16px system-ui;color-scheme:dark}
+input[type=checkbox]{width:auto;margin-right:8px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:120px;background:none;color:var(--mut);border-radius:0;padding:8px 2px;font-size:11px}
+nav button i{display:block;font-style:normal;font-size:20px}
+nav button.on{color:var(--ac)}
+.pitch{position:relative;width:100%;max-width:320px;aspect-ratio:3/4;margin:14px auto 8px;border:2px solid #fff7;border-radius:8px;background:repeating-linear-gradient(#1d7a45 0 12.5%,#1a6f3f 12.5% 25%);overflow:hidden}
+.pitch::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #fff7}
+.pitch::after{content:"";position:absolute;left:35%;top:50%;width:30%;aspect-ratio:1;border:2px solid #fff7;border-radius:50%;transform:translateY(-50%)}
+.area{position:absolute;left:22%;width:56%;height:13%;border:2px solid #fff7}
+.p{position:absolute;transform:translate(-50%,-50%);text-align:center;z-index:2;width:90px;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;user-select:none}
+.p i{display:grid;place-items:center;margin:0 auto 2px;width:38px;height:38px;border-radius:50%;background:var(--ac);color:var(--acx);font-style:normal;text-shadow:none;border:2px solid #fff}
+.p small{display:block;font-weight:400}
+.drag .p{cursor:grab;touch-action:none}
+.opt{position:relative;display:block;width:100%;text-align:left;background:var(--bg);color:var(--tx);border:1px solid var(--line);margin-top:8px;overflow:hidden;font-weight:500}
+.opt:disabled{opacity:1;cursor:default}
+.opt.mine{border-color:var(--ac)}
+.opt u{position:absolute;left:0;top:0;bottom:0;background:#c8f54226;text-decoration:none}
+.opt span{position:relative;display:flex;justify-content:space-between;gap:8px}
+.opt small{position:relative;display:block;color:var(--mut)}
+#chat{height:calc(100vh - 290px);height:calc(100dvh - 290px);min-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.msg{align-self:flex-start;max-width:85%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.msg.me{align-self:flex-end;background:#23331a}
+.msg b{font-size:12px;color:var(--ac)}.msg small{color:var(--mut);font-size:11px}
+.msg a{color:var(--mut);font-size:11px;margin-left:10px;cursor:pointer;text-decoration:underline}
+#fchat{display:flex;gap:8px}
+dialog{margin:auto;width:min(94vw,520px);max-height:90vh;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:18px}
+dialog::backdrop{background:#000b}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:0 12px 12px;margin-top:12px}
+summary{cursor:pointer;color:var(--mut);margin:8px 0 12px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:14px;z-index:9;width:max-content;max-width:90vw}
+#toast:empty{display:none}
+.login{max-width:360px;margin:8vh auto}
+</style>
+</head>
+<body>
+<header><div class="logo">Σ</div><b>SIGMA FC</b><span class="who" id="who"></span></header>
+<main id="view"><p class="mut">Cargando…</p></main>
+<nav id="nav" hidden></nav>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const view = $('#view'), nav = $('#nav'), dlg = $('#dlg');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fFecha = d => new Date(d).toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
+const fHora = d => new Date(d).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false});
+const paraInput = d => { if(!d) return ''; const x = new Date(d); return new Date(x - x.getTimezoneOffset()*60000).toISOString().slice(0,16); };
+const DEFECTO = [{rol:'Arquero',x:50,y:88},{rol:'Defensa',x:50,y:66},{rol:'Ala',x:22,y:40},{rol:'Delantero',x:65,y:20}];
+const TABS = [['partido','⚽','Partido'],['entrenos','🏃','Entrenos'],['tactica','📋','Táctica'],['votos','🗳️','Votos'],['chat','💬','Chat'],['plantel','👥','Plantel']];
+
+let sb, yo = null, tab = 'partido', canal = null, D = {};
+let toastT;
+function toast(m){ $('#toast').textContent = m; clearTimeout(toastT); toastT = setTimeout(()=>$('#toast').textContent='', 3500); }
+const admin = () => yo && yo.rol === 'admin';
+const jug = id => D.jugadores.find(j => j.id === id);
+
+/* ---------- sesión ---------- */
+function inicio(){
+  const c = window.SIGMA_CONFIG;
+  if(!c || c.url.includes('TU-PROYECTO') || c.key.includes('PEGA_AQUI')){
+    view.innerHTML = '<div class="card"><h3>Falta conectar Supabase</h3><p class="mut">Edita el archivo <b>config.js</b> con la URL y la clave publishable de tu proyecto (paso 3 de LEEME.md).</p></div>'; return;
+  }
+  if(!window.supabase){ view.innerHTML = '<div class="card">No se pudo cargar Supabase. Revisa tu internet y recarga.</div>'; return; }
+  sb = window.supabase.createClient(c.url, c.key);
+  sb.auth.onAuthStateChange((ev, s) => setTimeout(() => {
+    if(!s) return salir();
+    if(!yo || yo.id !== s.user.id) entrar(s.user);
+  }, 0));
+}
+function salir(){
+  yo = null; D = {}; if(canal){ sb.removeChannel(canal); canal = null; }
+  if(dlg.open) dlg.close();
+  nav.hidden = true; $('#who').textContent = '';
+  view.innerHTML = `<form class="card login" id="flogin"><h3>Entrar al camarín</h3>
+    <label>Correo</label><input name="email" type="email" autocomplete="username" required>
+    <label>Contraseña</label><input name="password" type="password" autocomplete="current-password" required>
+    <div class="row"><button>Iniciar sesión</button></div>
+    <p class="mut" style="margin-top:12px">¿No tienes cuenta o olvidaste la clave? Habla con Cotito.</p></form>`;
+  $('#flogin').onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true;
+    const {error} = await sb.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));
+    if(error){ toast(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message); b.disabled = false; }
+  };
+}
+async function entrar(user){
+  const {data, error} = await sb.from('jugadores').select('*').eq('id', user.id).maybeSingle();
+  if(error || !data || !data.activo){
+    view.innerHTML = `<div class="card"><h3>${error ? 'Error al entrar' : 'Cuenta pendiente'}</h3>
+      <p class="mut">${error ? esc(error.message) : 'Cotito todavía tiene que activar tu cuenta.'}</p>
+      <div class="row"><button class="sec" onclick="sb.auth.signOut()">Cerrar sesión</button></div></div>`; return;
+  }
+  yo = data; nav.hidden = false;
+  await cargar();
+  if(!canal) canal = sb.channel('sigma').on('postgres_changes', {event:'*', schema:'public'}, () => recargar()).subscribe();
+}
+
+/* ---------- datos ---------- */
+async function cargar(){
+  const q = [
+    sb.from('jugadores').select('*').order('nombre'),
+    sb.from('partidos').select('*').order('fecha'),
+    sb.from('entrenamientos').select('*').order('fecha'),
+    sb.from('tacticas').select('*').order('id'),
+    sb.from('encuestas').select('*').order('creada',{ascending:false}),
+    sb.from('votos').select('*'),
+    sb.from('mensajes').select('*').order('id',{ascending:false}).limit(200)
+  ];
+  const r = await Promise.all(q);
+  if(!yo) return;
+  const err = r.find(x => x.error); if(err){ toast('Error: ' + err.error.message); return; }
+  const [jugadores,partidos,entrenamientos,tacticas,encuestas,votos,mensajes] = r.map(x => x.data);
+  D = {jugadores,partidos,entrenamientos,tacticas,encuestas,votos,mensajes:mensajes.reverse()};
+  const mio = jug(yo.id);
+  if(!mio || !mio.activo) return location.reload();
+  yo = mio; pintar();
+}
+let rt; function recargar(){ clearTimeout(rt); rt = setTimeout(() => yo && cargar(), 300); }
+document.addEventListener('visibilitychange', () => { if(!document.hidden && yo) recargar(); });
+
+// Ejecuta un cambio en la base de datos y avisa si falla
+async function hacer(consulta){
+  const {data, error} = await consulta.select();
+  if(error){ toast('No se pudo: ' + error.message); return false; }
+  if(!data.length){ toast('No tienes permiso o ya no existe'); return false; }
+  await cargar(); return true;
+}
+const borrar = (tabla, id) => confirm('¿Eliminar? No se puede deshacer.') && hacer(sb.from(tabla).delete().eq('id', id));
+const guardar = (tabla, id, fila) => hacer(id ? sb.from(tabla).update(fila).eq('id', id) : sb.from(tabla).insert(fila));
+
+/* ---------- dibujo general ---------- */
+function pintar(){
+  $('#who').textContent = yo.nombre + (admin() ? ' · Admin' : '');
+  nav.innerHTML = TABS.map(([k,i,n]) => `<button data-tab="${k}" class="${k===tab?'on':''}"><i>${i}</i>${n}</button>`).join('');
+  const escrito = $('#txt')?.value, foco = document.activeElement?.id === 'txt';
+  const box = $('#chat'), abajo = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 60, pos = box?.scrollTop;
+  view.innerHTML = VISTAS[tab]();
+  if(tab === 'chat'){
+    const c = $('#chat'); c.scrollTop = abajo ? c.scrollHeight : pos;
+    if(escrito) $('#txt').value = escrito; if(foco) $('#txt').focus();
+    $('#fchat').onsubmit = async e => {
+      e.preventDefault(); const t = $('#txt'), texto = t.value.trim(); if(!texto) return;
+      t.value = '';
+      if(!await hacer(sb.from('mensajes').insert({texto}))) $('#txt').value = texto;
+    };
+  }
+}
+nav.onclick = e => { const b = e.target.closest('[data-tab]'); if(b){ tab = b.dataset.tab; pintar(); scrollTo(0,0); } };
+const titulo = (t, accion, texto='+ Nuevo') => `<h2>${t}${admin() && accion ? `<button data-a="${accion}">${texto}</button>` : ''}</h2>`;
+const botones = (tipo, id) => admin() ? `<div class="row"><button class="sec" data-a="${tipo}" data-id="${id}">Editar</button><button class="del" data-a="borrar" data-t="${tipo}" data-id="${id}">Eliminar</button></div>` : '';
+
+function cancha(posiciones, nombres){
+  return `<div class="pitch"><div class="area" style="top:-2px"></div><div class="area" style="bottom:-2px"></div>${posiciones.map((p,i) => {
+    const j = nombres && jug(nombres[i]);
+    return `<div class="p" data-i="${i}" style="left:${+p.x}%;top:${+p.y}%"><i>${j?.dorsal ?? i+1}</i>${j ? esc(j.nombre) : esc(p.rol)}${j ? `<small>${esc(p.rol)}</small>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+const posDe = t => t?.posiciones?.length === 4 ? t.posiciones : DEFECTO;
+const proximos = lista => { const corte = Date.now() - 3*3600e3; return [lista.filter(x => new Date(x.fecha) >= corte), lista.filter(x => new Date(x.fecha) < corte).reverse()]; };
+
+/* ---------- vistas ---------- */
+function vPartido(p, destacado){
+  const a = p.alineacion || {titulares:[]}, tac = D.tacticas.find(t => t.para_partido);
+  return `<div class="card">${destacado ? '<span class="tag">PRÓXIMO PARTIDO</span>' : ''}
+    <h3>Sigma FC vs ${esc(p.rival)}</h3><p>📅 ${fFecha(p.fecha)} · ${fHora(p.fecha)} h</p>
+    ${p.lugar ? `<p class="mut">📍 ${esc(p.lugar)}</p>` : ''}${p.notas ? `<p class="mut pre">${esc(p.notas)}</p>` : ''}
+    ${destacado ? cancha(posDe(tac), a.titulares) + `<p style="text-align:center">🔁 Suplente: <b>${esc(jug(a.suplente)?.nombre || 'Por definir')}</b></p>` : ''}
+    ${botones('partido', p.id)}</div>`;
+}
+const VISTAS = {
+  partido(){
+    const [pro, pas] = proximos(D.partidos);
+    return titulo('Partidos','partido') +
+      (pro.length ? pro.map((p,i) => vPartido(p, i===0)).join('') : '<div class="card mut">No hay partidos programados.</div>') +
+      (pas.length ? `<details><summary>Partidos anteriores (${pas.length})</summary>${pas.map(p => vPartido(p)).join('')}</details>` : '');
+  },
+  entrenos(){
+    const [pro, pas] = proximos(D.entrenamientos);
+    const card = (e, i) => `<div class="card">${i===0 ? '<span class="tag">PRÓXIMO</span>' : ''}
+      <h3>${fFecha(e.fecha)}</h3><p>🕒 ${fHora(e.fecha)} h${e.lugar ? ' · 📍 ' + esc(e.lugar) : ''}</p>
+      ${e.notas ? `<p class="mut pre">${esc(e.notas)}</p>` : ''}
+      ${e.ejercicios.map((x,n) => `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px"><b>${n+1}. ${esc(x.nombre)}</b>${x.minutos ? ` <span class="mut">· ${esc(x.minutos)} min</span>` : ''}<p class="mut pre">${esc(x.descripcion)}</p></div>`).join('') || '<p class="mut">Ejercicios por definir.</p>'}
+      ${botones('entreno', e.id)}</div>`;
+    return titulo('Entrenamientos','entreno') +
+      (pro.length ? pro.map(card).join('') : '<div class="card mut">No hay entrenamientos programados.</div>') +
+      (pas.length ? `<details><summary>Entrenamientos anteriores (${pas.length})</summary>${pas.map(e => card(e, -1)).join('')}</details>` : '');
+  },
+  tactica(){
+    const card = t => `<div class="card">${t.para_partido ? '<span class="tag">PARA EL PARTIDO</span>' : ''}${t.entrenando ? '<span class="tag">ENTRENANDO AHORA</span>' : ''}
+      <h3>${esc(t.nombre)}</h3><p class="pre">${esc(t.descripcion)}</p>${cancha(posDe(t))}${botones('tactica', t.id)}</div>`;
+    const act = D.tacticas.filter(t => t.para_partido || t.entrenando);
+    // Los jugadores ven solo las vigentes; Cotito ve además las guardadas
+    const resto = admin() ? D.tacticas.filter(t => !t.para_partido && !t.entrenando) : [];
+    return titulo('Táctica','tactica') + (act.map(card).join('') || '<div class="card mut">Todavía no hay táctica publicada.</div>') +
+      (resto.length ? `<details><summary>Tácticas guardadas (${resto.length})</summary>${resto.map(card).join('')}</details>` : '');
+  },
+  votos(){
+    return titulo('Votaciones','encuesta') + (D.encuestas.map(e => {
+      const vs = D.votos.filter(v => v.encuesta_id === e.id && e.opciones.some(o => o.id === v.opcion));
+      const mio = vs.find(v => v.jugador_id === yo.id);
+      return `<div class="card"><span class="tag">${e.cerrada ? 'CERRADA' : 'ABIERTA'}</span><h3>${esc(e.pregunta)}</h3>
+        ${e.opciones.map(o => {
+          const q = vs.filter(v => v.opcion === o.id), pct = vs.length ? Math.round(q.length*100/vs.length) : 0;
+          return `<button class="opt ${mio?.opcion===o.id?'mine':''}" data-a="votar" data-id="${e.id}" data-o="${esc(o.id)}" ${e.cerrada?'disabled':''}><u style="width:${pct}%"></u>
+            <span>${mio?.opcion===o.id?'✓ ':''}${esc(o.texto)}<b>${q.length}</b></span><small>${q.map(v => esc(jug(v.jugador_id)?.nombre)).join(', ')}</small></button>`;
+        }).join('')}
+        <p class="mut" style="margin-top:8px">${vs.length} voto(s)${e.cerrada ? '' : ' · puedes cambiar el tuyo'}</p>
+        ${admin() ? `<div class="row"><button class="sec" data-a="cerrar" data-id="${e.id}">${e.cerrada?'Reabrir':'Cerrar'}</button><button class="sec" data-a="encuesta" data-id="${e.id}">Editar</button><button class="del" data-a="borrar" data-t="encuesta" data-id="${e.id}">Eliminar</button></div>` : ''}</div>`;
+    }).join('') || '<div class="card mut">No hay encuestas todavía.</div>');
+  },
+  chat(){
+    return `<h2>Chat del equipo</h2><div id="chat">${D.mensajes.map(m => {
+      const me = m.jugador_id === yo.id;
+      return `<div class="msg ${me?'me':''}"><b>${esc(jug(m.jugador_id)?.nombre || '—')}</b><div class="pre">${esc(m.texto)}</div>
+        <small>${new Date(m.creado).toLocaleDateString('es-CL',{day:'numeric',month:'short'})} ${fHora(m.creado)}</small>
+        ${admin() ? `<a data-a="mensaje" data-id="${m.id}">editar</a>` : ''}${admin()||me ? `<a data-a="borrar" data-t="mensaje" data-id="${m.id}">borrar</a>` : ''}</div>`;
+    }).join('') || '<p class="mut">Escribe el primer mensaje.</p>'}</div>
+    <form id="fchat"><input id="txt" maxlength="1000" placeholder="Mensaje…" autocomplete="off"><button>Enviar</button></form>`;
+  },
+  plantel(){
+    return '<h2>Plantel</h2>' + D.jugadores.filter(j => j.activo || admin()).map(j => `<div class="card">
+      <h3>${j.dorsal != null ? '#' + esc(j.dorsal) + ' ' : ''}${esc(j.nombre)}</h3>
+      <p class="mut">${j.rol==='admin' ? 'Administrador' : 'Jugador'}${admin() ? ' · ' + esc(j.email) : ''}${j.activo ? '' : ' · ⏳ sin activar'}</p>
+      ${admin() ? `<div class="row"><button class="sec" data-a="jugador" data-id="${j.id}">Editar</button></div>` : ''}</div>`).join('') +
+      '<div class="row"><button class="sec" data-a="clave">Cambiar mi contraseña</button><button class="del" data-a="salir">Cerrar sesión</button></div>';
+  }
+};
+
+/* ---------- formularios ---------- */
+const campo = (n, l, v='', tipo='text', extra='') => `<label>${l}</label><input name="${n}" type="${tipo}" value="${esc(v)}" ${extra}>`;
+const area = (n, l, v='') => `<label>${l}</label><textarea name="${n}" rows="3">${esc(v)}</textarea>`;
+function modal(t, html, alGuardar){
+  dlg.innerHTML = `<form><h3>${t}</h3>${html}<div class="row"><button>Guardar</button><button type="button" class="sec" data-x>Cancelar</button></div></form>`;
+  const f = dlg.querySelector('form');
+  f.querySelector('[data-x]').onclick = () => dlg.close();
+  f.onsubmit = async e => {
+    e.preventDefault(); const b = f.querySelector('.row button'); b.disabled = true;
+    if(await alGuardar(new FormData(f), f)) dlg.close(); else b.disabled = false;
+  };
+  dlg.showModal(); return f;
+}
+
+const FORM = {
+  partido(p){
+    const a = p?.alineacion || {titulares:[]}, pos = posDe(D.tacticas.find(t => t.para_partido));
+    const sel = (n, l, v) => `<label>${esc(l)}</label><select name="${n}"><option value="">— Por definir —</option>${D.jugadores.filter(j => j.activo).map(j => `<option value="${j.id}" ${j.id===v?'selected':''}>${esc(j.nombre)}</option>`).join('')}</select>`;
+    modal(p ? 'Editar partido' : 'Nuevo partido',
+      campo('rival','Rival',p?.rival,'text','required') + campo('fecha','Fecha y hora',paraInput(p?.fecha),'datetime-local','required') +
+      campo('lugar','Lugar',p?.lugar) + area('notas','Notas / resultado',p?.notas) +
+      `<fieldset><label><b>Alineación</b></label>${pos.map((x,i) => sel('t'+i, x.rol, a.titulares[i])).join('')}${sel('sup','Suplente',a.suplente)}</fieldset>`,
+      fd => {
+        const titulares = [0,1,2,3].map(i => fd.get('t'+i) || null), suplente = fd.get('sup') || null;
+        const usados = [...titulares, suplente].filter(Boolean);
+        if(new Set(usados).size !== usados.length){ toast('Un jugador está repetido en la alineación'); return false; }
+        return guardar('partidos', p?.id, {rival:fd.get('rival').trim(), fecha:new Date(fd.get('fecha')).toISOString(), lugar:fd.get('lugar'), notas:fd.get('notas'), alineacion:{titulares, suplente}});
+      });
+  },
+  entreno(e){
+    const ej = (x={}) => `<fieldset class="ej">${campo('en','Ejercicio',x.nombre)}${campo('em','Minutos',x.minutos,'number','min="0"')}${area('ed','Cómo se hace',x.descripcion)}<div class="row"><button type="button" class="del" data-quitar>Quitar ejercicio</button></div></fieldset>`;
+    const f = modal(e ? 'Editar entrenamiento' : 'Nuevo entrenamiento',
+      campo('fecha','Fecha y hora',paraInput(e?.fecha),'datetime-local','required') + campo('lugar','Lugar',e?.lugar) + area('notas','Notas',e?.notas) +
+      `<div id="ejs">${(e?.ejercicios || [{}]).map(ej).join('')}</div><div class="row"><button type="button" class="sec" id="mas">+ Agregar ejercicio</button></div>`,
+      (fd, form) => {
+        const ejercicios = [...form.querySelectorAll('.ej')].map(s => ({nombre:s.querySelector('[name=en]').value.trim(), minutos:s.querySelector('[name=em]').value, descripcion:s.querySelector('[name=ed]').value})).filter(x => x.nombre);
+        return guardar('entrenamientos', e?.id, {fecha:new Date(fd.get('fecha')).toISOString(), lugar:fd.get('lugar'), notas:fd.get('notas'), ejercicios});
+      });
+    f.querySelector('#mas').onclick = () => f.querySelector('#ejs').insertAdjacentHTML('beforeend', ej());
+    f.querySelector('#ejs').onclick = ev => { if(ev.target.matches('[data-quitar]')) ev.target.closest('.ej').remove(); };
+  },
+  tactica(t){
+    const pos = posDe(t).map(p => ({...p}));
+    const check = (n, l, v) => `<label><input type="checkbox" name="${n}" ${v?'checked':''}>${l}</label>`;
+    const f = modal(t ? 'Editar táctica' : 'Nueva táctica',
+      campo('nombre','Nombre',t?.nombre,'text','required placeholder="Ej: Rombo 1-2-1"') + area('descripcion','Instrucciones (ataque, defensa, balón parado)',t?.descripcion) +
+      check('para_partido','Usar en el próximo partido',t?.para_partido) + check('entrenando','La estamos entrenando',t?.entrenando) +
+      `<label>Arrastra a los jugadores en la cancha</label><div class="drag">${cancha(pos)}</div>` +
+      pos.map((p,i) => campo('r'+i, 'Rol del jugador ' + (i+1), p.rol)).join(''),
+      async fd => {
+        pos.forEach((p,i) => p.rol = fd.get('r'+i));
+        const fila = {nombre:fd.get('nombre').trim(), descripcion:fd.get('descripcion'), posiciones:pos, para_partido:fd.has('para_partido'), entrenando:fd.has('entrenando')};
+        // Solo una táctica de partido y una en entrenamiento
+        for(const k of ['para_partido','entrenando']) if(fila[k]){
+          let q = sb.from('tacticas').update({[k]:false}).eq(k, true); if(t) q = q.neq('id', t.id);
+          const {error} = await q; if(error){ toast(error.message); return false; }
+        }
+        return guardar('tacticas', t?.id, fila);
+      });
+    const pitch = f.querySelector('.pitch');
+    pitch.onpointerdown = ev => {
+      const el = ev.target.closest('.p'); if(!el) return; ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+      el.onpointermove = m => {
+        const r = pitch.getBoundingClientRect(), p = pos[el.dataset.i];
+        p.x = Math.round(Math.min(90, Math.max(10, (m.clientX - r.left)/r.width*100)));
+        p.y = Math.round(Math.min(92, Math.max(7, (m.clientY - r.top)/r.height*100)));
+        el.style.left = p.x + '%'; el.style.top = p.y + '%';
+      };
+      el.onpointerup = el.onpointercancel = () => el.onpointermove = null;
+    };
+  },
+  encuesta(e){
+    modal(e ? 'Editar encuesta' : 'Nueva encuesta',
+      campo('pregunta','Tema o pregunta',e?.pregunta,'text','required') + area('opciones','Opciones (una por línea, mínimo 2)',e?.opciones.map(o => o.texto).join('\n')),
+      fd => {
+        const textos = [...new Set(fd.get('opciones').split('\n').map(s => s.trim()).filter(Boolean))];
+        if(textos.length < 2){ toast('Escribe al menos 2 opciones'); return false; }
+        // Las opciones que no cambian de texto conservan sus votos
+        const opciones = textos.map(texto => ({id: e?.opciones.find(o => o.texto === texto)?.id || Math.random().toString(36).slice(2,10), texto}));
+        return guardar('encuestas', e?.id, {pregunta:fd.get('pregunta').trim(), opciones});
+      });
+  },
+  mensaje(m){
+    modal('Editar mensaje', area('texto','Mensaje',m.texto), fd => guardar('mensajes', m.id, {texto:fd.get('texto').trim()}));
+  },
+  jugador(j){
+    const soyYo = j.id === yo.id;
+    modal('Editar jugador', campo('nombre','Nombre',j.nombre,'text','required') + campo('dorsal','Dorsal',j.dorsal,'number','min="0" max="99"') +
+      (soyYo ? '' : `<label><input type="checkbox" name="activo" ${j.activo?'checked':''}>Cuenta activa (puede entrar)</label>`),
+      fd => guardar('jugadores', j.id, {nombre:fd.get('nombre').trim(), dorsal: fd.get('dorsal') === '' ? null : +fd.get('dorsal'), activo: soyYo ? true : fd.has('activo')}));
+  }
+};
+const TABLA = {partido:'partidos', entreno:'entrenamientos', tactica:'tacticas', encuesta:'encuestas', mensaje:'mensajes', jugador:'jugadores'};
+
+view.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-a]'); if(!b) return;
+  const {a, id, t, o} = b.dataset;
+  if(a === 'borrar') return borrar(TABLA[t], id);
+  if(a === 'salir') return sb.auth.signOut();
+  if(a === 'clave') return modal('Cambiar contraseña', campo('p','Nueva contraseña (mínimo 8)','','password','minlength="8" required autocomplete="new-password"'), async fd => {
+    const {error} = await sb.auth.updateUser({password: fd.get('p')});
+    if(error){ toast(error.message); return false; } toast('Contraseña actualizada'); return true;
+  });
+  if(a === 'votar') return hacer(sb.from('votos').upsert({encuesta_id:+id, jugador_id:yo.id, opcion:o}));
+  if(a === 'cerrar') return hacer(sb.from('encuestas').update({cerrada: !D.encuestas.find(e => e.id == id).cerrada}).eq('id', id));
+  FORM[a](id ? D[TABLA[a]].find(x => String(x.id) === id) : null);
+});
+inicio();
+</script>
+</body>
+</html>
