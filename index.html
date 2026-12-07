@@ -40,6 +40,7 @@ nav button.on{background:#fff;color:var(--ac)}
 .tools button{background:#fff;color:var(--tx);border:1px solid var(--line);padding:7px 10px;font-size:12px}
 .tools button.on{background:var(--ac);color:#fff}
 .centrado{justify-content:center;align-items:center}
+.escudo{width:64px;height:64px;flex:none;object-fit:contain;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:28px}
 .leyenda{text-align:center;font-size:12px;color:var(--mut)}
 .leyenda b{display:inline-block;width:16px;height:4px;vertical-align:middle;margin:0 4px 0 8px;border-radius:2px}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -93,7 +94,7 @@ $('#logo').src = ESCUDO; $('#fav').href = ESCUDO;
 const DEFECTO = [{rol:'Arquero',x:50,y:88},{rol:'Defensa',x:50,y:66},{rol:'Ala',x:22,y:40},{rol:'Delantero',x:65,y:20}];
 const TABS = [['partido','⚽','Partido'],['entrenos','🏃','Entrenos'],['tactica','📋','Táctica'],['votos','🗳️','Votos'],['chat','💬','Chat'],['cuotas','💰','Cuotas'],['hinchada','🥁','Hinchada'],['plantel','👥','Plantel']];
 
-let sb, yo = null, tab = 'partido', canal = null, D = {}, ultimo = '', sub = 'tacticas';
+let sb, yo = null, tab = 'partido', canal = null, D = {}, ultimo = '', sub = 'tacticas', vsId = null;
 const urls = new Map(); // enlaces temporales de los archivos subidos
 const plata = n => '$' + Number(n).toLocaleString('es-CL');
 const deudas = () => D.cobros.filter(c => c.jugador_id === yo.id && !c.pagado).map(c => D.cuotas.find(q => q.id === c.cuota_id)).filter(Boolean);
@@ -156,16 +157,17 @@ async function cargar(){
     sb.from('cobros').select('*'),
     sb.from('himno').select('*'),
     sb.from('canticos').select('*').order('id',{ascending:false}),
-    sb.from('jugadas').select('*').order('id')
+    sb.from('jugadas').select('*').order('id'),
+    sb.from('rivales').select('*').order('nombre')
   ];
   const r = await Promise.all(q);
   if(!yo) return;
   const err = r.find(x => x.error); if(err){ toast('Error: ' + err.error.message); return; }
-  const [jugadores,partidos,entrenamientos,tacticas,encuestas,votos,mensajes,cuotas,cobros,himno,canticos,jugadas] = r.map(x => x.data);
+  const [jugadores,partidos,entrenamientos,tacticas,encuestas,votos,mensajes,cuotas,cobros,himno,canticos,jugadas,rivales] = r.map(x => x.data);
   await firmar('hinchada', [...himno, ...canticos].map(x => x.archivo).filter(Boolean));
-  await firmar('fotos', jugadores.map(j => j.foto).filter(Boolean));
+  await firmar('fotos', [...jugadores.map(j => j.foto), ...rivales.map(x => x.escudo)].filter(Boolean));
   if(!yo) return;
-  D = {jugadores,partidos,entrenamientos,tacticas,encuestas,votos,mensajes:mensajes.reverse(),cuotas,cobros,himno,canticos,jugadas};
+  D = {jugadores,partidos,entrenamientos,tacticas,encuestas,votos,mensajes:mensajes.reverse(),cuotas,cobros,himno,canticos,jugadas,rivales};
   const mio = jug(yo.id);
   if(!mio || !mio.activo) return location.reload();
   yo = mio; pintar();
@@ -229,13 +231,15 @@ function svgForma(f, i){
   const a = Math.atan2(y2-cy, x2-cx), punta = g => `${n2(x2 - 11*Math.cos(a+g))},${n2(y2 - 11*Math.sin(a+g))}`;
   return `<g data-i="${i}"><path d="${d}" fill="none" stroke="transparent" stroke-width="18"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${f.t==='tiro'?5:3}" ${f.t==='desmarque'?'stroke-dasharray="8 6"':''}/><polygon points="${x2},${y2} ${punta(.5)} ${punta(-.5)}" fill="${c}"/></g>`;
 }
-function svgPizarra({pos, info, balon, formas}){
+function svgPizarra({pos, info, balon, formas, rivales, marcas}){
   const texto = (t, y, tam) => `<text y="${y}" text-anchor="middle" font-size="${tam}" font-weight="700" fill="#fff" stroke="#072f59" stroke-width="3" paint-order="stroke">${esc(t)}</text>`;
   const franjas = [0,100,200,300].map(y => `<rect y="${y}" width="300" height="50" fill="#1a68b8"/>`).join('');
   return `<svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="400" fill="#155ca6"/>${franjas}
     <g fill="none" stroke="#ffffff90" stroke-width="2"><rect x="4" y="4" width="292" height="392"/><path d="M4 200H296"/><circle cx="150" cy="200" r="42"/>
     <path d="M70 4V62H230V4M70 396V338H230V396M4 16A12 12 0 0 0 16 4M284 4A12 12 0 0 0 296 16M16 396A12 12 0 0 0 4 384M296 384A12 12 0 0 0 284 396"/><path d="M120 4H180M120 396H180" stroke="#fff" stroke-width="7"/></g>
+    ${(marcas || []).map((m,i) => { const a = pos[i], b = m === null ? null : rivales?.pos[m]; return a && b ? `<path d="M${n2(a.x*3)} ${n2(a.y*4)}L${n2(b.x*3)} ${n2(b.y*4)}" stroke="#ffa726" stroke-width="3" stroke-dasharray="3 4"/>` : ''; }).join('')}
     ${(formas || []).map(svgForma).join('')}
+    ${(rivales?.pos || []).map((p,i) => `<g transform="translate(${n2(p.x*3)} ${n2(p.y*4)})"><circle r="14" fill="#d32f2f" stroke="#fff" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${esc(rivales.info[i]?.n ?? i+1)}</text>${texto(rivales.info[i]?.nombre || rivales.info[i]?.rol || '', -19, 11)}</g>`).join('')}
     ${pos.map((p,i) => `<g transform="translate(${n2(p.x*3)} ${n2(p.y*4)})"><circle r="14" fill="#fff" stroke="#072f59" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="800" fill="#0b529d">${esc(info[i]?.n ?? i+1)}</text>${texto(info[i]?.nombre || info[i]?.rol || '', 27, 11)}${info[i]?.nombre ? texto(info[i].rol || '', 38, 9) : ''}</g>`).join('')}
     ${balon ? `<g transform="translate(${n2(balon.x*3)} ${n2(balon.y*4)})"><circle r="8" fill="#fff" stroke="#111" stroke-width="1.5"/><polygon points="0,-4 3.8,-1.2 2.4,3.2 -2.4,3.2 -3.8,-1.2" fill="#111"/></g>` : ''}</svg>`;
 }
@@ -259,7 +263,7 @@ function editar(cont, get, herramientas){
     if(modo === 'borrar'){ const el = e.target.closest('[data-i]'); if(el){ d.formas.splice(+el.dataset.i, 1); dibujar(); } return; }
     if(modo === 'mover'){
       const lejos = o => Math.hypot((o.x-m.x)*m.q.width/100, (o.y-m.y)*m.q.height/100);
-      activo = d.balon && lejos(d.balon) < 16 ? d.balon : [...d.pos].sort((a,b) => lejos(a)-lejos(b)).find(o => lejos(o) < 30);
+      activo = d.balon && lejos(d.balon) < 16 ? d.balon : [...d.pos, ...(d.rivales?.pos || [])].sort((a,b) => lejos(a)-lejos(b)).find(o => lejos(o) < 30);
       if(!activo && d.balon && lejos(d.balon) < 30) activo = d.balon;
     } else { activo = {t:modo, x1:m.x, y1:m.y, x2:m.x, y2:m.y}; d.formas.push(activo); }
     if(activo) cont.setPointerCapture(e.pointerId);
@@ -293,6 +297,23 @@ function animar(cont, pasos, info, alTerminar){
     else { cont._anim = null; if(alTerminar) alTerminar(); }
   };
   cont._anim = requestAnimationFrame(cuadro);
+}
+
+const fichasRival = (rv, lista) => [0,1,2,3].map(i => { const j = rv.jugadores.find(x => x.id === lista[i]?.j); return {n: j?.dorsal ?? i+1, nombre: j?.nombre, rol: lista[i]?.rol}; });
+const posRival = rv => rv.posiciones?.length === 4 ? rv.posiciones : DEFECTO;
+const espejo = p => ({x: 100 - p.x, y: 100 - p.y});
+const escudoDe = rv => rv.escudo && urls.get(rv.escudo) ? `<img class="escudo" src="${esc(urls.get(rv.escudo).url)}" alt="Escudo de ${esc(rv.nombre)}">` : '<div class="escudo">🛡️</div>';
+// El rival del próximo partido (si el nombre coincide) o el primero de la lista
+function rivalElegido(){
+  const sig = proximos(D.partidos)[0][0];
+  return D.rivales.find(x => x.id === vsId) || D.rivales.find(x => x.nombre.trim().toLowerCase() === sig?.rival.trim().toLowerCase()) || D.rivales[0];
+}
+// Plan guardado contra un rival, o uno inicial con la táctica del partido
+function planDe(rv){
+  const tac = D.tacticas.find(t => t.id === rv.plan?.tactica_id) || D.tacticas.find(t => t.para_partido);
+  const pl = rv.plan;
+  return {tac, sigma: (pl?.sigma || posDe(tac)).map(p => ({x:p.x, y:p.y})), rival: (pl?.rival || posRival(rv).map(espejo)).map(p => ({x:p.x, y:p.y})),
+          marcas: [...(pl?.marcas || [null,null,null,null])], formas: (pl?.formas || []).map(f => ({...f})), texto: pl?.texto || ''};
 }
 
 const PRESETS = {
@@ -341,7 +362,25 @@ const VISTAS = {
       (pas.length ? `<details><summary>Entrenamientos anteriores (${pas.length})</summary>${pas.map(e => card(e, -1)).join('')}</details>` : '');
   },
   tactica(){
-    const selector = `<div class="tools centrado" style="margin:0 0 14px">${[['tacticas','📋 Tácticas'],['jugadas','🚩 Jugadas preparadas']].map(([k,n]) => `<button class="${sub===k?'on':''}" data-a="sub" data-o="${k}">${n}</button>`).join('')}</div>`;
+    const selector = `<div class="tools centrado" style="margin:0 0 14px">${[['tacticas','📋 Tácticas'],['jugadas','🚩 Jugadas'],['rivales','🔍 Rivales'],['vs','⚔️ Vs rival']].map(([k,n]) => `<button class="${sub===k?'on':''}" data-a="sub" data-o="${k}">${n}</button>`).join('')}</div>`;
+    if(sub === 'rivales') return selector + titulo('Informe de rivales','rival') + (D.rivales.map(rv => `<div class="card">
+        <div class="ficha">${escudoDe(rv)}<div><h3>${esc(rv.nombre)}</h3><p class="mut">Formación: ${esc(rv.formacion || 'sin definir')}</p></div></div>
+        ${rv.informe ? `<p class="pre" style="margin-top:10px">${esc(rv.informe)}</p>` : ''}
+        ${tablero({pos:[], info:[], rivales:{pos:posRival(rv), info:fichasRival(rv, posRival(rv))}})}
+        <p><b>Jugadores</b></p>${rv.jugadores.map(j => `<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px"><b>${j.dorsal != null && j.dorsal !== '' ? '#' + esc(j.dorsal) + ' ' : ''}${esc(j.nombre)}</b> <span class="mut">${esc(j.posicion)}</span><p class="mut pre">${esc(j.notas)}</p></div>`).join('') || '<p class="mut">Sin jugadores cargados.</p>'}
+        <div class="row"><button data-a="vs" data-id="${rv.id}">⚔️ Ver vs Sigma</button></div>${botones('rival', rv.id)}</div>`).join('') || '<div class="card mut">Todavía no hay informes de rivales.</div>');
+    if(sub === 'vs'){
+      const rv = rivalElegido();
+      if(!rv) return selector + '<div class="card mut">Primero hay que cargar un rival en 🔍 Rivales.</div>';
+      const pl = planDe(rv), yoSigma = fichas(posDe(pl.tac)), ellos = fichasRival(rv, posRival(rv));
+      return selector + `<h2>Sigma vs rival${admin() ? `<button data-a="plan" data-id="${rv.id}">Editar plan</button>` : ''}</h2>
+        <select id="elegirRival">${D.rivales.map(x => `<option value="${x.id}" ${x.id===rv.id?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select>
+        <div class="card" style="margin-top:12px"><p class="mut">Táctica de Sigma: ${esc(pl.tac?.nombre || 'sin definir')} · Rival: ${esc(rv.formacion || 'sin definir')}</p>
+        ${tablero({pos:pl.sigma, info:yoSigma, rivales:{pos:pl.rival, info:ellos}, marcas:pl.marcas, formas:pl.formas})}
+        <p class="leyenda">⚪ Sigma · 🔴 Rival · <b style="background:#ffa726"></b>Marca</p>
+        <p style="margin-top:10px"><b>Marcas</b></p>${pl.marcas.map((m,i) => m === null ? '' : `<div class="linea"><span>${esc(yoSigma[i].nombre || yoSigma[i].rol)}</span><span>➜ <b>${esc(ellos[m].nombre || ellos[m].rol)}</b></span></div>`).join('') || '<p class="mut">Sin marcas asignadas.</p>'}
+        ${pl.texto ? `<p style="margin-top:10px"><b>Cómo jugar</b></p><p class="pre">${esc(pl.texto)}</p>` : ''}</div>`;
+    }
     if(sub === 'jugadas') return selector + titulo('Jugadas preparadas','jugada','+ Nueva') + (D.jugadas.map(g => `<div class="card" data-jugada="${g.id}" data-paso="0">
         <span class="tag">${esc(g.tipo)}</span><h3>${esc(g.nombre)}</h3><p class="pre">${esc(g.descripcion)}</p>
         ${tablero({pos:g.pasos[0].p, info:fichas(g.jugadores), balon:g.pasos[0].b, formas:g.pasos[0].f})}${LEYENDA}
@@ -456,11 +495,11 @@ async function conArchivo(fd, anterior, guardarFila){
 const campo = (n, l, v='', tipo='text', extra='') => `<label>${l}</label><input name="${n}" type="${tipo}" value="${esc(v)}" ${extra}>`;
 const area = (n, l, v='') => `<label>${l}</label><textarea name="${n}" rows="3">${esc(v)}</textarea>`;
 function modal(t, html, alGuardar){
-  dlg.innerHTML = `<form><h3>${t}</h3>${html}<div class="row"><button>Guardar</button><button type="button" class="sec" data-x>Cancelar</button></div></form>`;
+  dlg.innerHTML = `<form><h3>${t}</h3>${html}<div class="row"><button class="guardar">Guardar</button><button type="button" class="sec" data-x>Cancelar</button></div></form>`;
   const f = dlg.querySelector('form');
   f.querySelector('[data-x]').onclick = () => dlg.close();
   f.onsubmit = async e => {
-    e.preventDefault(); const b = f.querySelector('.row button'); b.disabled = true;
+    e.preventDefault(); const b = f.querySelector('.guardar'); b.disabled = true;
     if(await alGuardar(new FormData(f), f)) dlg.close(); else b.disabled = false;
   };
   dlg.showModal(); return f;
@@ -573,6 +612,76 @@ const FORM = {
       dibujar();
     };
   },
+  rival(rv){
+    const pos = posRival(rv || {}).map(p => ({...p}));
+    const fila = (j = {id: Math.random().toString(36).slice(2,10)}) => `<fieldset class="rj" data-j="${esc(j.id)}"><div class="dos"><div>${campo('jn','Nombre',j.nombre)}</div><div>${campo('jd','Dorsal',j.dorsal,'number','min="0" max="99"')}</div></div>${campo('jp','Posición',j.posicion)}${area('jx','Cómo juega / peligro',j.notas)}<div class="row"><button type="button" class="del" data-quitar>Quitar jugador</button></div></fieldset>`;
+    const f = modal(rv ? 'Editar rival' : 'Nuevo rival',
+      campo('nombre','Nombre del equipo',rv?.nombre,'text','required') +
+      '<label>Escudo</label><input name="file" type="file" accept="image/*">' + (rv?.escudo ? '<label><input type="checkbox" name="quitar">Quitar el escudo actual</label>' : '') +
+      area('informe','Informe (fortalezas, debilidades, cómo atacan)',rv?.informe) +
+      `<label><b>Jugadores del rival</b></label><div id="rjs">${(rv?.jugadores || []).map(fila).join('')}</div><div class="row"><button type="button" class="sec" data-mas>+ Agregar jugador</button></div>` +
+      `<label>Formación preestablecida</label><select name="preset"><option value="">— Elegir para aplicar —</option>${Object.keys(PRESETS).map(k => `<option>${k}</option>`).join('')}</select>` +
+      campo('formacion','Nombre de la formación',rv?.formacion) +
+      `<fieldset><label><b>Quién ocupa cada puesto</b></label>${pos.map((p,i) => `<div class="dos"><div>${campo('r'+i,'Puesto '+(i+1),p.rol)}</div><div><label>Jugador</label><select name="s${i}"></select></div></div>`).join('')}</fieldset>` +
+      '<label>Arrastra para ajustar su formación (atacan hacia arriba)</label><div class="pizarra edit"></div>',
+      async fd => {
+        const jugadores = leer();
+        const elegidos = [0,1,2,3].map(i => fd.get('s'+i));
+        if(repetidos(elegidos)) return false;
+        pos.forEach((p,i) => { p.rol = fd.get('r'+i); p.j = elegidos[i] || null; });
+        let escudo = fd.has('quitar') ? null : (rv?.escudo || null), nuevo = null;
+        const file = fd.get('file');
+        if(file && file.size){
+          let blob; try{ blob = await achicar(file); }catch(e){ toast('No pude leer esa imagen. Prueba con una JPG o PNG.'); return false; }
+          nuevo = escudo = `rivales/${Date.now()}.jpg`;
+          const {error} = await sb.storage.from('fotos').upload(nuevo, blob, {contentType:'image/jpeg'});
+          if(error){ toast('No se pudo subir: ' + error.message); return false; }
+        }
+        const ok = await guardar('rivales', rv?.id, {nombre:fd.get('nombre').trim(), escudo, formacion:fd.get('formacion'), informe:fd.get('informe'), posiciones:pos, jugadores,
+          // si cambia su formación, el plan vuelve a tomar las posiciones nuevas
+          ...(rv?.plan && JSON.stringify(pos.map(p => [p.x,p.y])) !== JSON.stringify(posRival(rv).map(p => [p.x,p.y])) ? {plan:{...rv.plan, rival:pos.map(espejo)}} : {})});
+        const sobra = ok ? (rv?.escudo !== escudo && rv?.escudo) : nuevo;
+        if(sobra) await sb.storage.from('fotos').remove([sobra]);
+        return ok;
+      });
+    const el = f.elements, lista = f.querySelector('#rjs');
+    const leer = () => [...lista.querySelectorAll('.rj')].map(x => { const v = n => x.querySelector(`[name=${n}]`).value; return {id:x.dataset.j, nombre:v('jn').trim(), dorsal:v('jd'), posicion:v('jp'), notas:v('jx')}; }).filter(j => j.nombre);
+    let jugadores = rv?.jugadores || [];
+    const dibujar = editar(f.querySelector('.pizarra'), () => ({pos:[], info:[], formas:[], rivales:{pos, info: fichasRival({jugadores}, [0,1,2,3].map(i => ({rol:el['r'+i].value, j:el['s'+i].value})))}}));
+    const opciones = inicial => { jugadores = leer(); [0,1,2,3].forEach(i => {
+      const sel = el['s'+i], v = inicial ? pos[i].j : sel.value;
+      sel.innerHTML = '<option value="">— Por definir —</option>' + jugadores.map(j => `<option value="${esc(j.id)}">${j.dorsal !== '' && j.dorsal != null ? '#' + esc(j.dorsal) + ' ' : ''}${esc(j.nombre)}</option>`).join('');
+      sel.value = jugadores.some(j => j.id === v) ? v : '';
+    }); dibujar(); };
+    f.querySelector('[data-mas]').onclick = () => lista.insertAdjacentHTML('beforeend', fila());
+    lista.onclick = e => { if(e.target.matches('[data-quitar]')){ e.target.closest('.rj').remove(); opciones(); } };
+    f.addEventListener('input', e => e.target.closest('.rj') ? opciones() : dibujar());
+    el.preset.onchange = () => {
+      const k = el.preset.value; if(!k) return;
+      PRESETS[k].forEach(([rol,x,y], i) => { Object.assign(pos[i], {x, y}); el['r'+i].value = rol; });
+      el.formacion.value = k; dibujar();
+    };
+    opciones(true);
+  },
+  plan(rv){
+    const pl = planDe(rv), ellos = fichasRival(rv, posRival(rv));
+    let tac = pl.tac;
+    const f = modal('Plan vs ' + esc(rv.nombre),
+      `<label>Táctica de Sigma</label><select name="tac">${tac ? '' : '<option value="">— Sin táctica —</option>'}${D.tacticas.map(t => `<option value="${t.id}" ${t.id===tac?.id?'selected':''}>${esc(t.nombre)}</option>`).join('')}</select>` +
+      `<fieldset><label><b>Marcas</b></label>${[0,1,2,3].map(i => `<label class="quien${i}"></label><select name="m${i}"><option value="">— Sin marca —</option>${ellos.map((e,n) => `<option value="${n}" ${pl.marcas[i]===n?'selected':''}>${esc(e.nombre || e.rol)}</option>`).join('')}</select>`).join('')}</fieldset>` +
+      '<label>Pizarra: mueve a ambos equipos o dibuja</label><div class="tools"></div><div class="pizarra edit"></div>' + LEYENDA +
+      area('texto','Cómo vamos a jugar',pl.texto),
+      fd => guardar('rivales', rv.id, {plan:{tactica_id:tac?.id || null, sigma:pl.sigma, rival:pl.rival, marcas:marcas(), formas:pl.formas, texto:fd.get('texto')}}));
+    const el = f.elements;
+    const marcas = () => [0,1,2,3].map(i => el['m'+i].value === '' ? null : +el['m'+i].value);
+    const nombres = () => fichas(posDe(tac)).forEach((x,i) => f.querySelector('.quien'+i).textContent = `${x.nombre || x.rol} marca a`);
+    const dibujar = editar(f.querySelector('.pizarra'), () => ({pos:pl.sigma, info:fichas(posDe(tac)), rivales:{pos:pl.rival, info:ellos}, marcas:marcas(), formas:pl.formas}), HERR_JUGADA);
+    f.addEventListener('change', e => {
+      if(e.target.name === 'tac'){ tac = D.tacticas.find(t => t.id === +el.tac.value); posDe(tac).forEach((p,i) => Object.assign(pl.sigma[i], {x:p.x, y:p.y})); nombres(); }
+      dibujar();
+    });
+    nombres();
+  },
   jugada(g){
     const salida = tipo => ({p: SALIDAS[tipo].p.map(([x,y]) => ({x,y})), b: {x:SALIDAS[tipo].b[0], y:SALIDAS[tipo].b[1]}, f: []});
     const pasos = g ? structuredClone(g.pasos) : [salida('Córner derecho')];
@@ -644,12 +753,17 @@ const FORM = {
       });
   }
 };
-const TABLA = {partido:'partidos', entreno:'entrenamientos', tactica:'tacticas', encuesta:'encuestas', mensaje:'mensajes', jugador:'jugadores', cuota:'cuotas', cantico:'canticos', jugada:'jugadas'};
+const TABLA = {partido:'partidos', entreno:'entrenamientos', tactica:'tacticas', encuesta:'encuestas', mensaje:'mensajes', jugador:'jugadores', cuota:'cuotas', cantico:'canticos', jugada:'jugadas', rival:'rivales', plan:'rivales'};
 
 view.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if(!b) return;
   const {a, id, t, o} = b.dataset;
-  if(a === 'borrar') return borrar(TABLA[t], id);
+  if(a === 'borrar'){
+    const escudo = t === 'rival' && D.rivales.find(x => x.id == id)?.escudo;
+    if(await borrar(TABLA[t], id) && escudo) await sb.storage.from('fotos').remove([escudo]);
+    return;
+  }
+  if(a === 'vs'){ vsId = +id; sub = 'vs'; pintar(); return scrollTo(0,0); }
   if(a === 'salir') return sb.auth.signOut();
   if(a === 'himno') return FORM.himno();
   if(a === 'sub'){ sub = o; return pintar(); }
@@ -679,6 +793,7 @@ view.addEventListener('click', async ev => {
   if(a === 'cerrar') return hacer(sb.from('encuestas').update({cerrada: !D.encuestas.find(e => e.id == id).cerrada}).eq('id', id));
   FORM[a](id ? D[TABLA[a]].find(x => String(x.id) === id) : null);
 });
+view.addEventListener('change', e => { if(e.target.id === 'elegirRival'){ vsId = +e.target.value; pintar(); } });
 inicio();
 </script>
 </body>
